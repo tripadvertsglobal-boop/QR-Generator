@@ -166,10 +166,11 @@ describe("guide content", () => {
     for (const guide of guides) {
       expect(guide.slug, guide.slug).toMatch(/^[a-z0-9-]+$/);
       expect(guide.title.length, guide.slug).toBeGreaterThan(10);
-      // Long enough to be useful, short enough that Google won't truncate it
-      // into nonsense.
-      expect(guide.description.length, guide.slug).toBeGreaterThan(50);
-      expect(guide.description.length, guide.slug).toBeLessThan(300);
+      // Same 120–155 snippet band as the marketing pages above. A guide's
+      // description is also its listing blurb and the standfirst under the
+      // <h1>, so it has to read as a sentence in three places, not just fit.
+      expect(guide.description.length, guide.slug).toBeGreaterThanOrEqual(120);
+      expect(guide.description.length, guide.slug).toBeLessThanOrEqual(155);
     }
   });
 
