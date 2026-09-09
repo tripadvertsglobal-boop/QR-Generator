@@ -32,6 +32,9 @@ export default function SiteHeader() {
               Pricing
             </Link>
           )}
+          <Link href="/guides" className="text-black/70 hover:text-black">
+            Guides
+          </Link>
           <Link href="/docs" className="text-black/70 hover:text-black">
             Docs
           </Link>

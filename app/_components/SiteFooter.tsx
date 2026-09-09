@@ -42,6 +42,11 @@ export default function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/guides" className="hover:text-black">
+                Guides
+              </Link>
+            </li>
+            <li>
               <Link href={siteConfig.links.logIn} className="hover:text-black">
                 Log in
               </Link>
