@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { siteConfig } from "@/site.config";
-import { createUserClient } from "@/lib/supabase/server";
 import { OG_IMAGE, graph, organizationSchema, websiteSchema } from "@/lib/seo";
 import AuthProvider from "./_components/AuthProvider";
 import JsonLd from "./_components/JsonLd";
@@ -61,18 +60,23 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export default async function RootLayout({
+// Auth is resolved in the browser, not here. Reading the session server-side
+// meant calling cookies(), which opted every route in the app into dynamic
+// rendering — the whole marketing site, /privacy and the guides included, went
+// out as `Cache-Control: private, no-store`, uncacheable by any CDN and slow to
+// crawl.
+//
+// AuthProvider therefore starts with no user, so the prerendered HTML carries
+// the signed-out nav: the complete set of marketing links, which is both what a
+// crawler should see and what almost every first paint should show. A signed-in
+// visitor sees that nav for the moment before onAuthStateChange swaps it. That
+// is a real regression for them and a deliberate one — SiteHeader is hidden on
+// /dashboard, so they only meet it on marketing pages.
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Seed auth state from the server so the global header renders correctly on
-  // first paint (no logged-out flash), then AuthProvider keeps it reactive.
-  const supabase = await createUserClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   return (
     <html
       lang="en"
@@ -82,7 +86,7 @@ export default async function RootLayout({
         {/* Site-wide entities, emitted once. Page-level graphs reference these
             by @id rather than repeating them. */}
         <JsonLd data={graph(organizationSchema(), websiteSchema())} />
-        <AuthProvider initialUser={user}>
+        <AuthProvider>
           <SiteHeader />
           {children}
         </AuthProvider>

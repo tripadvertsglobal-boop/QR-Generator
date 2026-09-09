@@ -16,19 +16,17 @@ export function useAuth() {
 }
 
 /**
- * Client-side reactive auth state. Seed `initialUser` from the server so the
- * UI renders correctly on first paint (no logged-out flash), then keep it in
- * sync via Supabase's `onAuthStateChange` (login, logout, token refresh).
+ * Client-side reactive auth state, established from Supabase's
+ * `onAuthStateChange` (login, logout, token refresh) on mount.
+ *
+ * Deliberately not seeded from the server: doing so read cookies in the root
+ * layout and made every route in the app dynamic (see app/layout.tsx). Until
+ * the first event lands the tree renders signed-out, which is what the
+ * prerendered HTML has to say anyway.
  */
-export default function AuthProvider({
-  initialUser,
-  children,
-}: {
-  initialUser?: User | null;
-  children: React.ReactNode;
-}) {
-  const [user, setUser] = useState<User | null>(initialUser ?? null);
-  const [loading, setLoading] = useState(initialUser === undefined);
+export default function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const supabase = createClient();

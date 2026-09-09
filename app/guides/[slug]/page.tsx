@@ -9,8 +9,13 @@ import JsonLd from "../../_components/JsonLd";
 
 type Props = { params: Promise<{ slug: string }> };
 
-// No generateStaticParams: the root layout reads the auth cookie, so every route
-// in the app is server-rendered on demand and the params would go unused.
+// The guides are a fixed list in content/guides.ts, so prerender all four at
+// build time. This was previously skipped because the root layout read the auth
+// cookie and forced every route to render on demand; it no longer does (see
+// app/layout.tsx), so the params are worth something again.
+export function generateStaticParams() {
+  return guides.map((guide) => ({ slug: guide.slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
