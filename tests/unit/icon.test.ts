@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import Icon, { contentType } from "@/app/icon";
+import { markSvg, brandColor, SIZE } from "../../scripts/icon-png.mjs";
 import { siteConfig } from "@/site.config";
 
 // The tab icon is a stylised QR mark, not a real QR code — see app/icon.tsx for
@@ -79,7 +80,41 @@ describe("favicon.ico", () => {
   it("is absent, so it cannot shadow the generated icon", () => {
     // Next emits <link rel="icon" href="/favicon.ico" sizes="any"> for this
     // file, and browsers prefer it over the generated icon — which is exactly
-    // why the QR icon did not show up before.
+    // why the QR icon did not show up before. app/icon1.png is a *numbered*
+    // icon, which Next emits as an additional <link> rather than a replacement,
+    // so it does not shadow anything.
     expect(existsSync(new URL("../../app/favicon.ico", import.meta.url))).toBe(false);
+  });
+});
+
+describe("raster icon for Google", () => {
+  // Google Search reads BMP, GIF, ICO, PNG, JPEG, PPM and TIFF favicons — not
+  // SVG. Without a raster copy alongside app/icon.tsx every result for this
+  // site gets the generic globe.
+  const png = new URL("../../app/icon1.png", import.meta.url);
+
+  it("is committed, so the icon ships without running the script", () => {
+    expect(existsSync(png)).toBe(true);
+  });
+
+  it("is a PNG that is square and a multiple of 48, as Google asks", () => {
+    const buf = readFileSync(png);
+    // PNG signature, then IHDR width/height as big-endian uint32 at 16 and 20.
+    expect(buf.subarray(1, 4).toString()).toBe("PNG");
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    expect(width).toBe(height);
+    expect(width).toBe(SIZE);
+    expect(width % 48).toBe(0);
+  });
+
+  it("is drawn from the same mark as the SVG, so the two cannot drift", () => {
+    // scripts/icon-png.mjs keeps its own copy of the geometry because a plain
+    // .mjs cannot import the Route Handler. This is what keeps the copy honest.
+    expect(markSvg(siteConfig.theme.brand)).toBe(svg);
+  });
+
+  it("reads the brand colour from site.config, so a rebrand carries over", () => {
+    expect(brandColor()).toBe(siteConfig.theme.brand);
   });
 });
