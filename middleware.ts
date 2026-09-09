@@ -49,7 +49,17 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Run on everything except static assets, the public redirect engine (/r/*),
-  // and API routes (which authenticate themselves).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|r/|api/).*)"],
+  // Only the routes that actually read or write the session server-side. This
+  // used to be "everything except static assets, /r/* and /api/*", which cost
+  // every marketing page a Supabase round-trip before Next could answer — and
+  // now that those pages are prerendered (see app/layout.tsx), that round-trip
+  // was the only reason the Worker had to do any work at all to serve them.
+  //
+  // Everything left out is either static or authenticates itself: API routes go
+  // through lib/auth, /r/* is the public redirect engine, and the marketing
+  // pages no longer read auth on the server. Browsers keep their own session
+  // fresh — createBrowserClient refreshes the token and writes the cookies —
+  // so dropping the server-side refresh on those pages changes nothing a
+  // signed-in visitor can see.
+  matcher: ["/dashboard/:path*", "/dashboard", "/pricing", "/auth/callback"],
 };
