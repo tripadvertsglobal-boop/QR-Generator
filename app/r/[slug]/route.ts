@@ -1,7 +1,7 @@
 import { NextResponse, after, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { getConfig, setConfig } from "@/lib/kv";
-import { scheduleState, pickDestination, type SlugConfig } from "@/lib/slug-config";
+import { scheduleState, pickDestination } from "@/lib/slug-config";
+import { lookupSlugConfig } from "@/lib/slug-lookup";
 import { unlockCookieName, verifyUnlockToken } from "@/lib/link-token";
 import { crossedMilestone, dispatchEvent } from "@/lib/webhooks";
 import { statusPage } from "@/lib/status-page";
@@ -10,8 +10,6 @@ import { isBotUserAgent, hashIp } from "@/lib/scan-agent";
 import { clientIp } from "@/lib/client-ip";
 
 const IP_RATE_LIMIT = 5000; // requests/min per IP
-
-const BACKFILL_TTL_SECONDS = 60 * 60 * 24;
 
 function anonClient() {
   return createClient(
@@ -39,32 +37,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
   }
 
-  let config = await getConfig(slug);
-
-  if (!config) {
-    const { data } = await anonClient()
-      .rpc("resolve_slug_config", { p_slug: slug })
-      .maybeSingle<{
-        destination_url: string;
-        is_active: boolean;
-        active_from: string | null;
-        active_until: string | null;
-        has_password: boolean;
-        ab_destinations: SlugConfig["ab"];
-      }>();
-
-    if (data) {
-      config = {
-        destination_url: data.destination_url,
-        is_active: data.is_active,
-        active_from: data.active_from,
-        active_until: data.active_until,
-        has_password: data.has_password,
-        ab: data.ab_destinations,
-      };
-      await setConfig(slug, config, BACKFILL_TTL_SECONDS);
-    }
-  }
+  const config = await lookupSlugConfig(slug);
 
   if (!config) {
     return statusPage(404, "Link not found", "This QR code doesn’t exist or has been removed.");
