@@ -81,8 +81,13 @@ export default function SiteFooter() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-border px-6 py-6 text-center text-xs text-muted-2">
-        © {new Date().getFullYear()} {company.name}. All rights reserved.
+      <div className="flex flex-col items-center justify-center gap-2 border-t border-border px-6 py-6 text-center text-xs text-muted-2 sm:flex-row sm:gap-4">
+        <span>
+          © {new Date().getFullYear()} {company.name}. All rights reserved.
+        </span>
+        <a href="https://valorite.co.uk" className="hover:text-foreground">
+          Built &amp; Managed by Valorite
+        </a>
       </div>
     </footer>
   );

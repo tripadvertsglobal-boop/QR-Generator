@@ -1,6 +1,7 @@
 import { NextResponse, after, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getConfig, setConfig } from "@/lib/kv";
+import { createServiceClient } from "@/lib/supabase/service";
 import { scheduleState, pickDestination, type SlugConfig } from "@/lib/slug-config";
 import { unlockCookieName, verifyUnlockToken } from "@/lib/link-token";
 import { crossedMilestone, dispatchEvent } from "@/lib/webhooks";
@@ -31,7 +32,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Must be a platform-supplied IP: a spoofable one lets a flood rotate past
   // both this limiter and record_scan's dedup on ip_hash.
   const ip = clientIp(request) ?? "unknown";
-  const rl = await checkRateLimit(`ip:${ip}`, IP_RATE_LIMIT);
+  // Independent Redis round trips, so run them together.
+  const [rl, cached] = await Promise.all([
+    checkRateLimit(`ip:${ip}`, IP_RATE_LIMIT),
+    getConfig(slug),
+  ]);
   if (!rl.ok) {
     return new NextResponse("Too many requests", {
       status: 429,
@@ -39,8 +44,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
   }
 
-  let config = await getConfig(slug);
-
+  let config = cached;
   if (!config) {
     const { data } = await anonClient()
       .rpc("resolve_slug_config", { p_slug: slug })
@@ -54,7 +58,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       }>();
 
     if (data) {
-      config = {
+      const resolved: SlugConfig = {
         destination_url: data.destination_url,
         is_active: data.is_active,
         active_from: data.active_from,
@@ -62,7 +66,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         has_password: data.has_password,
         ab: data.ab_destinations,
       };
-      await setConfig(slug, config, BACKFILL_TTL_SECONDS);
+      config = resolved;
+      // Backfill the cache after the response; the scan needn't wait for it.
+      after(() => setConfig(slug, resolved, BACKFILL_TTL_SECONDS));
     }
   }
 
@@ -88,6 +94,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const destination = pickDestination(config);
+  // The API only stores http(s) URLs and the DB now enforces it, but never
+  // redirect a scanner to javascript:, data: or any other scheme regardless.
+  if (!/^https?:\/\//i.test(destination)) {
+    return statusPage(404, "Link not found", "This QR code doesn’t exist or has been removed.");
+  }
 
   const h = request.headers;
   const userAgent = h.get("user-agent");
@@ -96,7 +107,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // aren't real scans. Dedup of rapid repeats from one source is handled in
     // record_scan via the passed IP hash.
     if (isBotUserAgent(userAgent)) return;
-    const { data } = await anonClient().rpc("record_scan", {
+    // Service role: 00022 revoked record_scan from anon so the count can only
+    // move through this route's rate limit and bot filter.
+    const { data } = await createServiceClient().rpc("record_scan", {
       p_slug: slug,
       // Cloudflare's visitor-location headers, added by the zone's
       // "Add visitor location headers" managed transform.

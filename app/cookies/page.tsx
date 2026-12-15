@@ -15,36 +15,41 @@ export default function CookiesPage() {
   return (
     <LegalPage
       title="Cookie Policy"
-      lastUpdated="June 17, 2026"
+      lastUpdated="December 15, 2026"
       intro={`This Cookie Policy explains how ${company.name} uses cookies and similar technologies when you visit our site or use our dashboard.`}
       sections={[
         {
           heading: "What cookies are",
           body: (
             <p>
-              Cookies are small text files stored on your device. We use them,
-              along with similar technologies such as local storage, to keep you
-              signed in and to understand how the service is used.
+              Cookies are small text files stored on your device. We only use
+              cookies that the service needs in order to work.
             </p>
           ),
         },
         {
           heading: "Cookies we use",
           body: (
-            <ul className="list-disc space-y-2 pl-5">
-              <li>
-                <strong>Essential</strong> — authentication and session cookies
-                required to sign in and use the dashboard securely.
-              </li>
-              <li>
-                <strong>Preferences</strong> — remember choices such as your
-                view settings.
-              </li>
-              <li>
-                <strong>Analytics</strong> — help us measure aggregate site
-                performance and usage so we can improve the product.
-              </li>
-            </ul>
+            <>
+              <ul className="list-disc space-y-2 pl-5">
+                <li>
+                  <strong>Sign-in cookies</strong> (names beginning{" "}
+                  <code>sb-</code>) — set by our authentication provider, Supabase,
+                  when you sign in, to keep you signed in. Essential.
+                </li>
+                <li>
+                  <strong>Link unlock cookie</strong> (<code>ul_</code> followed by
+                  the code&apos;s short link) — set when someone enters the password
+                  for a password-protected QR code, so they aren&apos;t asked again.
+                  It is only sent to that code&apos;s link and expires after one
+                  hour. Essential.
+                </li>
+              </ul>
+              <p className="mt-3">
+                We do not use analytics, advertising, or preference cookies, and
+                no third-party tracking scripts run on our pages.
+              </p>
+            </>
           ),
         },
         {

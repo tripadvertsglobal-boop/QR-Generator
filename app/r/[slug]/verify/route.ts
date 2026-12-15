@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createUnlockToken, unlockCookieName } from "@/lib/link-token";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -25,13 +26,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     );
   }
 
-  let password = "";
+  let raw: unknown;
   try {
-    password = (await request.json()).password ?? "";
+    raw = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
-  if (!password) return NextResponse.json({ error: "Password required" }, { status: 400 });
+  // A non-string password would make bcrypt throw (a 500); bound the length so
+  // a huge body can't be hashed either.
+  const parsed = z.object({ password: z.string().min(1).max(200) }).safeParse(raw);
+  if (!parsed.success) return NextResponse.json({ error: "Password required" }, { status: 400 });
+  const { password } = parsed.data;
 
   // Read the hash server-side with the service client — it is never exposed to
   // the anon role over PostgREST.

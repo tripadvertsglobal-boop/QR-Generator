@@ -3,7 +3,11 @@ import { log } from "@/lib/log";
 
 const url = process.env.KV_REST_API_URL;
 const token = process.env.KV_REST_API_TOKEN;
-const redis = url && token ? new Redis({ url, token }) : null;
+// Fail fast: Upstash's default is 5 retries with no timeout.
+const redis =
+  url && token
+    ? new Redis({ url, token, retry: { retries: 1 }, signal: () => AbortSignal.timeout(1500) })
+    : null;
 const apiKey = process.env.SAFE_BROWSING_API_KEY;
 
 // Warn once at startup if screening is disabled in production, so a missing key
@@ -36,6 +40,8 @@ export async function isUrlSafe(targetUrl: string): Promise<boolean> {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        // A slow lookup fails open below rather than holding up the create.
+        signal: AbortSignal.timeout(3000),
         body: JSON.stringify({
           client: { clientId: "qrgenerator", clientVersion: "1.0.0" },
           threatInfo: {

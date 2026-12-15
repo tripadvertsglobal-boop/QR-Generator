@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { withAuth } from "@/lib/auth";
+import { createServiceClient } from "@/lib/supabase/service";
 import { dbError } from "@/lib/api-error";
 import { logAudit, auditSnapshot } from "@/lib/audit";
 import { isPublicWebhookUrlResolved } from "@/lib/ssrf";
@@ -39,7 +40,9 @@ export const POST = withAuth(
     }
 
     const secret = `whsec_${randomBytes(24).toString("hex")}`;
-    const { data, error } = await auth.db
+    // Service role: migration 00022 revoked direct INSERT so the plan and
+    // SSRF checks above can't be skipped through the REST API.
+    const { data, error } = await createServiceClient()
       .from("webhooks")
       .insert({ user_id: auth.userId, url: parsed.data.url, events: parsed.data.events, secret })
       .select()

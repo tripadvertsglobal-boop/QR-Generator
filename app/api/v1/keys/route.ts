@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth";
+import { createServiceClient } from "@/lib/supabase/service";
 import { dbError } from "@/lib/api-error";
 import { generateApiKey, MAX_API_KEYS } from "@/lib/apikey";
 import { logAudit, auditSnapshot } from "@/lib/audit";
@@ -48,7 +49,9 @@ export const POST = withAuth(
     }
 
     const key = generateApiKey();
-    const { data, error } = await auth.db
+    // Service role: migration 00022 revoked direct INSERT so the plan and
+    // rate-limit checks above can't be skipped through the REST API.
+    const { data, error } = await createServiceClient()
       .from("api_keys")
       .insert({
         user_id: auth.userId,

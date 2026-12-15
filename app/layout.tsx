@@ -79,6 +79,9 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      // Lets Next turn smooth scrolling (globals.css) off during route changes,
+      // so it only animates in-page anchor jumps.
+      data-scroll-behavior="smooth"
       className={`${archivo.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-screen flex flex-col">

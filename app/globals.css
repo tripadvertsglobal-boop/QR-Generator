@@ -117,6 +117,12 @@ h6 {
   letter-spacing: -0.015em;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 ::selection {
   background: color-mix(in srgb, var(--brand) 30%, transparent);
 }

@@ -1,0 +1,785 @@
+/*
+ * Landing page 3D scenes: CSS transforms only, rendered on the server, so the
+ * motion needs no WebGL and no animation library. Animations stay paused until
+ * their <Scene> is on screen (data-inview, set by Scene.tsx). Reduced-motion
+ * visitors get every scene in its finished pose: each animation starts from a
+ * `from` keyframe, so with animations off an element sits in its base style.
+ *
+ * Scenes are sized in em and the scene sets a viewport-relative font-size, so
+ * one set of dimensions scales from a phone to a desktop.
+ */
+
+.scene {
+  position: relative;
+  perspective: 1200px;
+  font-size: clamp(11px, 3vw, 16px);
+}
+
+.scene:not([data-inview="true"]) *,
+.scene:not([data-inview="true"]) *::before,
+.scene:not([data-inview="true"]) *::after {
+  animation-play-state: paused;
+}
+
+.space {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* -------------------------------------------------------------- */
+/* Shared pieces                                                    */
+/* -------------------------------------------------------------- */
+
+/* A label card that floats in front of a scene at depth --z, popping in after
+   --d and then bobbing gently. */
+.chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.55em 0.8em;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  /* Sized in em: the global --shadow-pop's 32px blur smears on chips this small. */
+  box-shadow: 0 0.4em 1em color-mix(in srgb, var(--neutral-900) 16%, transparent);
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: translateZ(var(--z, 3em));
+  animation:
+    pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d, 0s) both,
+    bob 7s ease-in-out calc(var(--d, 0s) + 0.6s) infinite;
+}
+
+.chip small {
+  display: block;
+  font-size: 0.75em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dot {
+  flex: none;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 9999px;
+  background: var(--brand);
+  animation: blink 1.6s ease-in-out infinite;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -0.5em;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* -------------------------------------------------------------- */
+/* Extruded QR code (hero and closing CTA)                          */
+/* -------------------------------------------------------------- */
+
+.hero {
+  height: 26em;
+}
+
+.tilt {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.float {
+  animation: float 10s ease-in-out infinite;
+}
+
+@keyframes float {
+  50% {
+    transform: translate3d(0, -0.8em, 0);
+  }
+}
+
+/* The code lies flat in an isometric view; its modules are extruded as stacked
+   layers at --step intervals and rise into place when the scene appears. */
+.rig {
+  --rig: 17em;
+  --step: 0.22em;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--rig);
+  height: var(--rig);
+  margin: calc(var(--rig) / -2) 0 0 calc(var(--rig) / -2);
+  transform-style: preserve-3d;
+  transform: rotateX(56deg) rotateZ(-36deg);
+}
+
+.rigSmall {
+  --rig: 9em;
+  --step: 0.14em;
+}
+
+.rigSpin {
+  animation: spin 28s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotateX(56deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(56deg) rotateZ(360deg);
+  }
+}
+
+.plate {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  outline: 2px solid var(--foreground);
+  transform-style: preserve-3d;
+}
+
+/* The slab's two visible edges, hinged down below the plate's surface. */
+.edgeFront,
+.edgeSide {
+  position: absolute;
+}
+
+.edgeFront {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 0.9em;
+  background: var(--foreground);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+
+.edgeSide {
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 0.9em;
+  background: var(--neutral-800);
+  transform-origin: right;
+  transform: rotateY(-90deg);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--brand);
+  transform: translateZ(calc(var(--i) * var(--step)));
+  animation: rise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--i) * 0.08s) both;
+}
+
+.layerTop {
+  fill: var(--foreground);
+}
+
+@keyframes rise {
+  from {
+    transform: translateZ(0);
+    opacity: 0;
+  }
+}
+
+/* A scan line sweeping across the code, just above its tallest layer. */
+.beam {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 0;
+  height: 0.2em;
+  background: var(--brand);
+  box-shadow: 0 0 1.2em 0.3em color-mix(in srgb, var(--brand) 45%, transparent);
+  opacity: 0;
+  animation: sweep 3.4s ease-in-out 1.4s infinite;
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateZ(2em) translateY(0);
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateZ(2em) translateY(var(--rig));
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------- */
+/* Editable links: one printed code, destinations rotating behind   */
+/* -------------------------------------------------------------- */
+
+.edit {
+  height: 22em;
+}
+
+.editStage {
+  transform: rotateX(10deg) rotateY(-18deg);
+}
+
+.printed {
+  position: absolute;
+  left: 2%;
+  top: 50%;
+  width: 10em;
+  margin-top: -7em;
+  padding: 0.8em;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  box-shadow: var(--shadow-pop);
+  transform: translateZ(3em);
+}
+
+.printed svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--foreground);
+}
+
+.printed p {
+  margin-top: 0.6em;
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.printed p + p {
+  margin-top: 0.2em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+/* Dashed wire from the printed code to the destination stack, with a pulse
+   travelling along it. The track spans the wire, so translating it by 100% of
+   its own width carries the dot from one end to the other. */
+.wire {
+  position: absolute;
+  left: calc(2% + 10em);
+  right: calc(4% + 14em);
+  top: 50%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--foreground) 0 0.4em,
+    transparent 0.4em 0.8em
+  );
+  transform: translateZ(1.5em);
+}
+
+.pulseTrack {
+  position: absolute;
+  inset: 0;
+  animation: travel 3s ease-in-out infinite;
+}
+
+.pulseTrack::before {
+  content: "";
+  position: absolute;
+  left: -0.35em;
+  top: -0.35em;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 9999px;
+  background: var(--brand);
+}
+
+@keyframes travel {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.stack {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  width: 14em;
+  height: 9.5em;
+  margin-top: -4.75em;
+  transform-style: preserve-3d;
+}
+
+/* Three destination cards cycle front -> back -> middle -> front. --k offsets
+   each card's phase by a third of the cycle. */
+.dest {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  transform-origin: 50% 0;
+  animation: cycle 9s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--k) * -3s) infinite;
+}
+
+@keyframes cycle {
+  0%,
+  27% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  33% {
+    transform: translate3d(0, -1em, 3em) rotateX(70deg);
+    opacity: 0;
+  }
+  34% {
+    transform: translate3d(0, -2.6em, -6em);
+    opacity: 0;
+  }
+  40%,
+  60% {
+    transform: translate3d(0, -2.6em, -6em);
+    opacity: 0.45;
+  }
+  66%,
+  94% {
+    transform: translate3d(0, -1.3em, -3em);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.destBar {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em 0.7em;
+  border-bottom: 2px solid var(--foreground);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.7em;
+  white-space: nowrap;
+}
+
+.destBody {
+  padding: 0.8em 0.9em;
+}
+
+.destBody strong {
+  display: block;
+  font-size: 1.05em;
+  font-weight: 800;
+}
+
+.destBody i {
+  display: block;
+  height: 0.45em;
+  margin-top: 0.55em;
+  background: var(--neutral-300);
+}
+
+.destBody i:nth-of-type(2) {
+  width: 80%;
+}
+
+.destBody i:nth-of-type(3) {
+  width: 55%;
+  background: var(--brand);
+}
+
+/* -------------------------------------------------------------- */
+/* Scan analytics: an extruded bar chart                            */
+/* -------------------------------------------------------------- */
+
+.analytics {
+  height: 22em;
+}
+
+.board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 19em;
+  margin: -8.5em 0 0 -9.5em;
+  padding: 1.1em 1.2em 1.4em;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  box-shadow: var(--shadow-pop);
+  transform: rotateX(16deg) rotateY(-22deg);
+  transform-style: preserve-3d;
+}
+
+.boardHead small {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.boardHead strong {
+  display: block;
+  margin-top: 0.1em;
+  font-size: 2em;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1em;
+  height: 7.5em;
+  margin-top: 1.2em;
+  padding-right: 0.6em;
+  border-bottom: 2px solid var(--foreground);
+}
+
+/* Each bar is a front face plus skewed top and side faces, so it reads as a
+   solid block. It grows from the baseline when the scene appears. */
+.bar {
+  position: relative;
+  flex: 1;
+  height: calc(var(--h) * 1%);
+  background: var(--brand);
+  transform-origin: bottom;
+  animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.1s + var(--i) * 0.07s) both;
+}
+
+.bar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 0.55em;
+  background: color-mix(in srgb, var(--brand) 65%, white);
+  transform-origin: bottom left;
+  transform: skewX(-45deg);
+}
+
+.bar::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  width: 0.55em;
+  background: var(--accent-700);
+  transform-origin: top left;
+  transform: skewY(-45deg);
+}
+
+.barLive {
+  animation:
+    grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.1s + var(--i) * 0.07s) both,
+    live 2.4s ease-in-out 1.4s infinite;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes live {
+  50% {
+    scale: 1 1.07;
+  }
+}
+
+/* -------------------------------------------------------------- */
+/* Developer API: a request typed into a terminal, then answered    */
+/* -------------------------------------------------------------- */
+
+.api {
+  height: 22em;
+}
+
+.term {
+  position: absolute;
+  left: 2%;
+  top: 50%;
+  width: 27em;
+  margin-top: -6.5em;
+  background: var(--foreground);
+  color: var(--background);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.78em;
+  box-shadow: var(--shadow-pop);
+  transform: rotateY(18deg) rotateX(6deg);
+}
+
+.termBar {
+  display: flex;
+  gap: 0.45em;
+  padding: 0.7em 0.9em;
+  border-bottom: 1px solid color-mix(in srgb, var(--background) 25%, transparent);
+}
+
+.termBar i {
+  width: 0.65em;
+  height: 0.65em;
+  background: color-mix(in srgb, var(--background) 35%, transparent);
+}
+
+.termBar i:first-child {
+  background: var(--brand);
+}
+
+.termBody {
+  padding: 1em 1.1em 1.3em;
+  line-height: 1.75;
+}
+
+.line {
+  display: block;
+  white-space: pre;
+  animation: type 0.9s steps(30, end) calc(0.3s + var(--i) * 0.9s) both;
+}
+
+@keyframes type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+.muted {
+  color: color-mix(in srgb, var(--background) 55%, transparent);
+}
+
+.accent {
+  color: #ff8a73;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 0.2em;
+  vertical-align: text-bottom;
+  background: var(--background);
+  animation: blink 1s steps(1) infinite;
+}
+
+.response {
+  position: absolute;
+  right: 3%;
+  bottom: 8%;
+  padding: 0.8em 1em;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.75em;
+  line-height: 1.6;
+  white-space: pre;
+  transform: translateZ(5em);
+  animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) 3.2s both;
+}
+
+.response b {
+  display: inline-block;
+  margin-bottom: 0.3em;
+  padding: 0.1em 0.5em;
+  background: var(--brand);
+  color: var(--brand-fg);
+  font-weight: 800;
+}
+
+/* -------------------------------------------------------------- */
+/* Small glyphs for the secondary feature cards                     */
+/* -------------------------------------------------------------- */
+
+.mini {
+  height: 10em;
+}
+
+/* Organised: folders, tags and search as layers that fan apart. */
+.sheets {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5.5em;
+  height: 5.5em;
+  margin: -2.75em 0 0 -2.75em;
+  transform-style: preserve-3d;
+  transform: rotateX(56deg) rotateZ(-36deg);
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  transform: translateZ(calc(var(--i) * 0.3em));
+  animation: fan 3.6s ease-in-out infinite alternate;
+}
+
+.sheet:last-child {
+  background: var(--brand);
+}
+
+@keyframes fan {
+  to {
+    transform: translateZ(calc(var(--i) * 1.5em));
+  }
+}
+
+/* Bulk export: a grid of codes flipping over in a wave. */
+.tiles {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, 2.2em);
+  gap: 0.5em;
+  transform: translate(-50%, -50%) rotateX(20deg) rotateY(-24deg);
+  transform-style: preserve-3d;
+}
+
+.tile {
+  position: relative;
+  width: 2.2em;
+  height: 2.2em;
+  transform-style: preserve-3d;
+  animation: flip 4.5s cubic-bezier(0.6, 0, 0.2, 1) calc(var(--i) * 0.12s) infinite;
+}
+
+.tile > * {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.tileFront {
+  display: block;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  fill: var(--foreground);
+}
+
+.tileBack {
+  background: var(--brand);
+  transform: rotateY(180deg);
+}
+
+@keyframes flip {
+  0%,
+  40% {
+    transform: rotateY(0deg);
+  }
+  50%,
+  90% {
+    transform: rotateY(180deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+/* Private & secure: a turning cube, one safeguard per face. */
+.cube {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4.4em;
+  height: 4.4em;
+  margin: -2.2em 0 0 -2.2em;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(-30deg);
+  animation: turn 16s linear infinite;
+}
+
+@keyframes turn {
+  from {
+    transform: rotateX(-24deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-24deg) rotateY(360deg);
+  }
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  border: 2px solid var(--foreground);
+  transform: rotateY(var(--r)) translateZ(2.2em);
+}
+
+.face span {
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.faceTop {
+  background: var(--brand);
+  transform: rotateX(90deg) translateZ(2.2em);
+}
+
+.faceBottom {
+  transform: rotateX(-90deg) translateZ(2.2em);
+}
+
+/* -------------------------------------------------------------- */
+/* How it works: a rule that draws across the three steps          */
+/* -------------------------------------------------------------- */
+
+.rule {
+  height: 2px;
+}
+
+.rule > span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  transform-origin: left;
+  animation: draw 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* -------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene *::before,
+  .scene *::after {
+    animation: none !important;
+  }
+
+  .beam,
+  .pulseTrack {
+    display: none;
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { setDb } from "../helpers/route";
+import { setDb, setServiceDb } from "../helpers/route";
 import { jsonRequest, ctx } from "../helpers/request";
 import * as qrcodes from "@/app/api/v1/qrcodes/route";
 import * as bulk from "@/app/api/v1/qrcodes/bulk/route";
@@ -101,11 +101,9 @@ describe("bulk creation against the quota", () => {
 
 describe("API key rate limit ceiling", () => {
   it("clamps a requested rate limit to the plan ceiling", async () => {
-    const mock = setDb(
-      [{ count: 0 }, { data: { id: "k", name: "K", key_prefix: "qr_sk_a" } }],
-      "user-1",
-      "pro",
-    );
+    setDb([{ count: 0 }], "user-1", "pro");
+    // The insert itself goes through the service role (00022).
+    const mock = setServiceDb([{ data: { id: "k", name: "K", key_prefix: "qr_sk_a" } }]);
     const res = await keys.POST(
       jsonRequest("POST", { name: "K", rate_limit: 10000 }),
       ctx(),

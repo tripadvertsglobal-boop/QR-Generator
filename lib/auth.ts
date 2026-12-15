@@ -38,7 +38,11 @@ export type AuthContext = {
 
 const kvUrl = process.env.KV_REST_API_URL;
 const kvToken = process.env.KV_REST_API_TOKEN;
-const redis = kvUrl && kvToken ? new Redis({ url: kvUrl, token: kvToken }) : null;
+// Fail fast: Upstash's default is 5 retries with no timeout.
+const redis =
+  kvUrl && kvToken
+    ? new Redis({ url: kvUrl, token: kvToken, retry: { retries: 1 }, signal: () => AbortSignal.timeout(1500) })
+    : null;
 
 type CachedKey = {
   id: string;

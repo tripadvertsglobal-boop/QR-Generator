@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { createServiceClient } from "@/lib/supabase/service";
 import { dbError } from "@/lib/api-error";
 
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   if (!secret && process.env.NODE_ENV === "production") {
     return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 503 });
   }
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (secret && !matches(request.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -23,4 +24,11 @@ export async function GET(request: Request) {
 
   if (error) return dbError(error, 500);
   return NextResponse.json({ purged: count ?? 0, cutoff });
+}
+
+// Constant-time comparison, so response timing doesn't leak the secret.
+function matches(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }

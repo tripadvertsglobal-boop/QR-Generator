@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { log } from "@/lib/log";
 import type { SlugConfig } from "@/lib/slug-config";
 
 /**
@@ -14,7 +15,11 @@ import type { SlugConfig } from "@/lib/slug-config";
 const url = process.env.KV_REST_API_URL;
 const token = process.env.KV_REST_API_TOKEN;
 
-const redis = url && token ? new Redis({ url, token }) : null;
+// Fail fast: Upstash's default is 5 retries with no timeout.
+const redis =
+  url && token
+    ? new Redis({ url, token, retry: { retries: 1 }, signal: () => AbortSignal.timeout(1500) })
+    : null;
 
 export const kvEnabled = redis !== null;
 
@@ -22,7 +27,14 @@ const slugKey = (slug: string) => `slug:${slug}`;
 
 export async function getConfig(slug: string): Promise<SlugConfig | null> {
   if (!redis) return null;
-  return redis.get<SlugConfig>(slugKey(slug));
+  try {
+    return await redis.get<SlugConfig>(slugKey(slug));
+  } catch (err) {
+    // Treat an unreachable Redis as a cache miss: the redirect resolves from
+    // Supabase rather than failing the scan.
+    log("warn", "kv_get_error", { error: err instanceof Error ? err.message : String(err) });
+    return null;
+  }
 }
 
 export async function setConfig(

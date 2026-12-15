@@ -16,19 +16,40 @@ export default function SiteHeader() {
   // suppressed there too.
   if (pathname?.startsWith("/r/") || pathname?.startsWith("/dashboard")) return null;
 
+  // The landing page is a single scrolling page: its sections get in-page
+  // links (wide screens only, to keep the phone header to three items).
+  const onLanding = pathname === "/";
+
   return (
     <header className="sticky top-0 z-10 border-b-2 border-border bg-background">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <Link
           href={user ? "/dashboard" : "/"}
-          className="text-lg font-extrabold tracking-tight text-foreground no-underline"
+          className="shrink-0 text-base font-extrabold tracking-tight text-foreground no-underline sm:text-lg"
         >
           {siteConfig.company.name}
         </Link>
-        <nav className="flex items-center gap-6 text-sm">
+        <nav className="flex items-center gap-4 text-sm sm:gap-6">
+          {onLanding &&
+            [
+              ["#features", "Features"],
+              ["#how-it-works", "How it works"],
+              ["#faq", "FAQ"],
+            ].map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="hidden text-muted no-underline hover:text-brand md:inline"
+              >
+                {label}
+              </a>
+            ))}
           {/* Pricing is pre-sale marketing — hidden once a user is signed in. */}
           {!user && (
-            <Link href="/pricing" className="text-muted no-underline hover:text-brand">
+            <Link
+              href={onLanding ? "#pricing" : "/pricing"}
+              className="text-muted no-underline hover:text-brand"
+            >
               Pricing
             </Link>
           )}

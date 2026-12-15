@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { setDb } from "../helpers/route";
+import { setDb, setServiceDb } from "../helpers/route";
 import { jsonRequest, ctx } from "../helpers/request";
 import * as keys from "@/app/api/v1/keys/route";
 import * as keyId from "@/app/api/v1/keys/[id]/route";
@@ -11,13 +11,17 @@ beforeEach(() => {
 
 describe("POST /api/v1/keys", () => {
   it("mints a key and returns the raw secret once", async () => {
-    setDb([
-      { count: 0 }, // active-key count precheck
+    setDb([{ count: 0 }]); // active-key count precheck
+    // The insert goes through the service role: direct INSERT is revoked (00022).
+    const svc = setServiceDb([
       { data: { id: "k1", name: "K", key_prefix: "qr_sk_ab12", scopes: ["qrcodes:read"], rate_limit: 100, expires_at: null, created_at: "x" } },
     ]);
     const res = await keys.POST(jsonRequest("POST", { name: "K" }), ctx());
     expect(res.status).toBe(201);
     expect((await res.json()).key).toMatch(/^qr_sk_/);
+    expect(svc.calls).toContainEqual(
+      expect.objectContaining({ method: "insert", args: [expect.objectContaining({ user_id: "user-1" })] }),
+    );
   });
 
   it("returns 409 at the 4-key cap", async () => {

@@ -26,7 +26,8 @@ let client: Stripe | undefined;
 export function stripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
-  return (client ??= new Stripe(key));
+  // The SDK default is an 80s timeout with 2 retries; fail well inside a request.
+  return (client ??= new Stripe(key, { timeout: 10_000, maxNetworkRetries: 1 }));
 }
 
 const PRICE_ENV: Record<PaidPlan, string> = {

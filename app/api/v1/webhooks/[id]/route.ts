@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/auth";
+import { createServiceClient } from "@/lib/supabase/service";
 import { dbError } from "@/lib/api-error";
 import { logAudit, auditSnapshot } from "@/lib/audit";
 import { updateWebhookSchema, isUuid } from "@/lib/validation";
@@ -30,7 +31,9 @@ export const PATCH = withAuth(
     const fields: Record<string, unknown> = { is_active: parsed.data.is_active };
     if (parsed.data.is_active) fields.failure_count = 0;
 
-    const { data, error } = await auth.db
+    // Service role: migration 00022 revoked direct UPDATE. Scoped to the
+    // caller by the user_id filter below, since RLS no longer applies.
+    const { data, error } = await createServiceClient()
       .from("webhooks")
       .update(fields)
       .eq("id", id)
