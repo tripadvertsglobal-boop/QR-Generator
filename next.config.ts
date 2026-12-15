@@ -117,7 +117,12 @@ const nextConfig: NextConfig = {
 };
 
 // Only wrap when a DSN is configured, so a build without Sentry stays a plain
-// Next build (no plugin, no upload step, no warnings).
+// Next build (no plugin, no upload step, no warnings). This plugin is
+// separate from what actually runs at request time (sentry.server.config.ts,
+// instrumentation.ts) — it wraps unconditionally turned out to add weight of
+// its own (auto-injected route instrumentation) without shrinking anything,
+// since bundleSizeOptimizations is a webpack-only feature and this project
+// builds with Turbopack.
 export default process.env.SENTRY_DSN
   ? withSentryConfig(nextConfig, {
       silent: true,

@@ -32,7 +32,7 @@ export const guides: Guide[] = [
     slug: "dynamic-vs-static-qr-codes",
     title: "Dynamic vs static QR codes: which one do you actually need?",
     description:
-      "Static QR codes bake the destination in forever. Dynamic codes point at a link you control. Here's how they differ in practice, and when the cheaper option costs more.",
+      "Static QR codes bake the destination in forever. Dynamic codes point at a link you control. Here's how they differ, and when the free option costs more.",
     published: "2026-07-29",
     updated: "2026-07-29",
     readingMinutes: 6,
@@ -105,7 +105,7 @@ export const guides: Guide[] = [
     slug: "qr-code-for-restaurant-menu",
     title: "How to make a QR code for a restaurant menu that you can update daily",
     description:
-      "A step-by-step guide to putting your menu behind a QR code you can change without reprinting table talkers — including sizing, placement, and the mistakes that cost restaurants scans.",
+      "Put your menu behind a QR code you can repoint without reprinting table talkers — with sizing, placement, and the mistakes that cost restaurants scans.",
     published: "2026-07-29",
     updated: "2026-07-29",
     readingMinutes: 7,
@@ -167,7 +167,7 @@ export const guides: Guide[] = [
     slug: "tracking-qr-code-scans",
     title: "How to track QR code scans (and what the numbers actually mean)",
     description:
-      "How QR code scan tracking actually works, what a code can and cannot tell you about the people scanning it, how to structure codes so the data is worth reading, and why your scan count is lower than your raw hit count.",
+      "What scan data can and cannot tell you, how to structure codes so the numbers answer a question, and why your scan count is lower than your raw hits.",
     published: "2026-07-29",
     updated: "2026-08-15",
     readingMinutes: 8,
